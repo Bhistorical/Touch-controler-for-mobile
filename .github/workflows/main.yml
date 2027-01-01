@@ -20,16 +20,34 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Setup Gradle
+      - name: Setup Gradle 8.12
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
 
-      - name: Build JAR
-        run: gradle build --no-daemon
+      - name: Locate project & Build JAR
+        run: |
+          if [ ! -f build.gradle ]; then
+            ZIP=$(ls *.zip 2>/dev/null | head -n 1 || true)
+            if [ -n "$ZIP" ]; then
+              echo "Unzipping $ZIP..."
+              unzip -qo "$ZIP" -d _proj
+            fi
+          fi
+          DIR=$(find . -maxdepth 3 -name build.gradle -not -path "./.git/*" | head -n 1 | xargs -r dirname)
+          if [ -z "$DIR" ]; then
+            echo "ERROR: build.gradle not found in repo!"
+            ls -la
+            exit 1
+          fi
+          echo "Building in: $DIR"
+          cd "$DIR"
+          gradle build --no-daemon
 
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
           name: bedrock-classic-touch-jar
           path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+            **/build/libs/*.jar
+            !**/build/libs/*-sources.jar
