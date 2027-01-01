@@ -19,18 +19,19 @@ jobs:
       - name: Decompile ALL 71 classes verbatim with CFR
         run: |
           mkdir -p _src_253/src/main/java _src_253/src/main/resources _jar
-          JAR=$(ls bedrock-classic-touch-2.5.3.jar bedrock-classic-touch-2.5.3.zip 2>/dev/null | head -n 1 || true)
+          JAR=$(ls bedrock-classic-touch-2.5.3*.zip bedrock-classic-touch-2.5.3*.jar 2>/dev/null | head -n 1 || true)
           if [ -z "$JAR" ]; then
-            echo "ERROR: bedrock-classic-touch-2.5.3.jar/.zip not found!"
+            echo "ERROR: bedrock-classic-touch-2.5.3*.zip/.jar not found!"
             ls -la
             exit 1
           fi
           echo "Using $JAR"
+          cp "$JAR" _input.jar
           curl -sSL -o cfr.jar https://github.com/leibnitz27/cfr/releases/download/0.152/cfr-0.152.jar
-          java -jar cfr.jar "$JAR" --outputdir _src_253/src/main/java --silent true
+          java -jar cfr.jar _input.jar --outputdir _src_253/src/main/java --silent true
 
           # Copy ALL real resources, natives, licenses, and metadata verbatim
-          unzip -qo "$JAR" -d _jar
+          unzip -qo _input.jar -d _jar
           cp -r _jar/assets _src_253/src/main/resources/
           cp -r _jar/natives _src_253/src/main/resources/
           cp _jar/fabric.mod.json _src_253/src/main/resources/
